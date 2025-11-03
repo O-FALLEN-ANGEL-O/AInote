@@ -1,0 +1,62 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(uuid()) @db.Uuid
+  email     String    @unique
+  fullName  String?   @map("full_name")
+  notes     Note[]
+  settings  UserSettings?
+  categories Category[]
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+}
+
+model Note {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @db.Uuid @map("user_id")
+  title            String
+  content          String?
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+  recurringPattern  String?  @map("recurring_pattern")
+  reminderTime     DateTime? @map("reminder_time")
+  subtasks         Json     @default("[]")
+  attachments      Json     @default("[]")
+  location         String?
+  progress         Int      @default(0)
+
+  user             User     @relation(fields: [userId], references: [id])
+
+  @@check(progress >= 0 && progress <= 100)
+}
+
+model UserSettings {
+  id                 String   @id @default(uuid()) @db.Uuid
+  userId             String   @db.Uuid @map("user_id")
+  theme              String   @default("light")
+  defaultView        String   @default("grid") @map("default_view")
+  notificationEnabled Boolean  @default(true) @map("notification_enabled")
+  syncEnabled        Boolean  @default(true) @map("sync_enabled")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  user               User     @relation(fields: [userId], references: [id])
+}
+
+model Category {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid @map("user_id")
+  name      String
+  color     String   @default("#3B82F6")
+  icon      String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user      User     @relation(fields: [userId], references: [id])
+}
